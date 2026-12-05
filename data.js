@@ -32,6 +32,24 @@ function preloadImage(src, timeoutMs) {
   });
 }
 
+// Embaralha uma cópia da lista (Fisher-Yates): toda posição tem a mesma
+// chance para toda foto. Usado nas séries com "ordem_aleatoria": true.
+function shuffle(list) {
+  var a = list.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+// Ao voltar pelo botão do navegador, a página pode vir pronta da memória;
+// nesse caso recarrega, para a ordem ser sorteada de novo.
+var hasRandomOrder = false;
+window.addEventListener('pageshow', function (e) {
+  if (e.persisted && hasRandomOrder) window.location.reload();
+});
+
 async function loadHero() {
   var isMobile = window.matchMedia('(max-width: 760px)').matches;
 
@@ -105,6 +123,12 @@ async function renderHomeSeries() {
     var num = i < 10 ? '0' + i : '' + i;
     var href = seriePageHref(slug);
     var count = (data.plates || []).length;
+    // Série sorteada: nem a capa é fixa
+    var cover = data.cover;
+    if (data.ordem_aleatoria && count) {
+      hasRandomOrder = true;
+      cover = shuffle(data.plates)[0].image_webp;
+    }
     var metaParts = [];
     if (data.local) metaParts.push(data.local);
     if (data.ano) metaParts.push(data.ano);
@@ -113,7 +137,7 @@ async function renderHomeSeries() {
     menuHtml += '<li><a href="' + href + '"><span class="n">' + num + '</span> ' + data.title + '</a></li>';
     gridHtml += '' +
       '<a class="series-card" href="' + href + '">' +
-      '<img src="' + data.cover + '" alt="Capa da série ' + data.title + '">' +
+      '<img src="' + cover + '" alt="Capa da série ' + data.title + '">' +
       '<div class="label">' +
       '<p class="name">' + data.title + '</p>' +
       '<p class="meta mono">' + metaParts.join(' — ') + '</p>' +
@@ -174,17 +198,26 @@ async function renderSeriePage(slug) {
   if (grid && lightboxTrack && data.plates && data.plates.length) {
     var gridHtml = '';
     var trackHtml = '';
-    data.plates.forEach(function (p, idx) {
-      var num = toRoman(idx + 1);
+    var plates = data.plates;
+    if (data.ordem_aleatoria) {
+      hasRandomOrder = true;
+      plates = shuffle(plates);
+      // sem numeração e com células do mesmo tamanho (ver styles.css)
+      grid.classList.add('equal');
+      document.getElementById('lightbox').classList.add('equal');
+    }
+    plates.forEach(function (p, idx) {
+      var num = data.ordem_aleatoria ? '' : toRoman(idx + 1);
       var metaLine = [p.local, p.ano].filter(Boolean).join(', ');
       gridHtml += '' +
         '<button class="plate-cell">' +
         '<img src="' + p.image_webp + '" alt="' + p.title + '">' +
-        '<span class="num mono">' + num + '</span>' +
-        '<span class="cap">' +
+        (num ? '<span class="num mono">' + num + '</span>' : '') +
+        (p.title || metaLine ? '<span class="cap">' +
         (p.title ? '<p class="title">' + p.title + '</p>' : '') +
         (metaLine ? '<p class="meta mono">' + metaLine + '</p>' : '') +
-        '</span></button>';
+        '</span>' : '') +
+        '</button>';
       trackHtml += '' +
         '<div class="lightbox-slide">' +
         '<img src="' + p.image_webp + '" alt="' + p.title + '">' +
