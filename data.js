@@ -143,13 +143,39 @@ function menuHtml(list, current) {
   }).join('');
 }
 
-function coverImg(data, widths, sizes) {
-  var cover = data.cover;
-  // Série sorteada: nem a capa é fixa
-  if (data.ordem_aleatoria && (data.plates || []).length) {
-    hasRandomOrder = true;
-    cover = shuffle(data.plates)[0].image_webp;
+// Nome do arquivo sem pasta nem extensão, ex.: "DSCF1766"
+function photoName(path) {
+  return decodeURIComponent(path).split('/').pop().replace(/[.][a-z]+$/i, '');
+}
+
+function loadSize(src) {
+  return new Promise(function (resolve) {
+    var img = new Image();
+    img.onload = function () { resolve({ w: img.naturalWidth, h: img.naturalHeight }); };
+    img.onerror = function () { resolve(null); };
+    img.src = src;
+  });
+}
+
+// Capa sorteada: fica de fora o que está em "capa_bloqueada" e toda foto
+// vertical (conferida pela versão menor, quando existe).
+async function pickCover(data) {
+  var blocked = (data.capa_bloqueada || []).map(photoName);
+  var candidates = shuffle((data.plates || []).filter(function (p) {
+    return blocked.indexOf(photoName(p.image_webp)) === -1;
+  }));
+  for (var i = 0; i < candidates.length; i++) {
+    var src = candidates[i].image_webp;
+    var size = data.versoes_menores ? await loadSize(src.replace(/[.]webp$/i, '-800.webp')) : null;
+    if (!size) size = await loadSize(src);
+    if (size && size.w >= size.h) return src;
   }
+  return data.cover;
+}
+
+function coverImg(s, widths, sizes) {
+  var data = s.data;
+  var cover = s.cover || data.cover;
   return '<img src="' + cover + '"' +
     (data.versoes_menores ? srcsetAttr(cover, widths, sizes) : '') +
     ' alt="Capa de ' + data.title + '">';
@@ -161,7 +187,7 @@ function projectCard(s) {
   // capa sorteada aparece inteira, para fotos verticais não serem cortadas
   return '<a class="project-card" href="' + seriePageHref(s.slug) + '">' +
     '<div class="project-img' + (data.ordem_aleatoria ? ' whole' : '') + '">' +
-    coverImg(data, [800, 1600, 2400], '(max-width: 760px) 100vw, 780px') +
+    coverImg(s, [800, 1600, 2400], '(max-width: 760px) 100vw, 780px') +
     '</div><div class="project-text">' +
     '<h3 class="display">' + data.title + '</h3>' +
     (resumo ? '<p>' + resumo + '</p>' : '') +
@@ -176,7 +202,7 @@ function serieCard(s) {
   if (data.ano) metaParts.push(data.ano);
   metaParts.push(count + (count === 1 ? ' imagem' : ' imagens'));
   return '<a class="series-card" href="' + seriePageHref(s.slug) + '">' +
-    coverImg(data, [1600, 2400], '(max-width: 760px) 140vw, 600px') +
+    coverImg(s, [1600, 2400], '(max-width: 760px) 140vw, 600px') +
     '<div class="label">' +
     '<p class="name">' + data.title + '</p>' +
     '<p class="meta mono">' + metaParts.join(' — ') + '</p>' +
@@ -190,6 +216,13 @@ async function renderHomeSeries() {
 
   var list = await loadAllSeries();
   if (!list.length) return; // sem dado ainda: mantém o HTML estático como está
+
+  // Série sorteada: nem a capa é fixa
+  await Promise.all(list.map(async function (s) {
+    if (!s.data.ordem_aleatoria) return;
+    hasRandomOrder = true;
+    s.cover = await pickCover(s.data);
+  }));
 
   projects.innerHTML = list.filter(function (s) { return isProjeto(s.data); }).map(projectCard).join('');
   grid.innerHTML = list.filter(function (s) { return !isProjeto(s.data); }).map(serieCard).join('');

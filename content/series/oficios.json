@@ -8,6 +8,7 @@
   "intro": "Antes que a cidade perceba, alguém já começou. São muitos os ofícios que sustentam um dia comum, quase sempre sem que a gente repare. Nesta série, o trabalho faz uma pausa e olha de volta.",
   "cover": "/images/uploads/Of%C3%ADcios/DSCF1750.webp",
   "ordem_aleatoria": true,
+  "capa_bloqueada": ["DSCF1764-2", "DSCF1766", "DSCF1774", "DSCF1779-2"],
   "versoes_menores": true,
   "plates": [
     {
