@@ -1,9 +1,9 @@
 {
   "order": [
+    "oficios",
     "o-que-fica",
     "inhotim",
     "estacoes-de-uma-janela",
-    "floracao",
-    "oficios"
+    "floracao"
   ]
 }

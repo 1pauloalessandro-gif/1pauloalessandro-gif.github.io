@@ -24,6 +24,7 @@
   <div class="nav-inner">
     <a class="brand" href="index.html">Paulo Melo</a>
     <ul class="mono">
+      <li><a href="#projetos">Projetos</a></li>
       <li><a href="#series">Séries</a></li>
       <li><a href="#contato">Contato</a></li>
     </ul>
@@ -49,23 +50,17 @@
   <p>A fotografia sempre foi sobre aprender a ver.</p>
 </section>
 
-<!-- ÍNDICE DE SÉRIES: cada capa leva pra uma página própria (serie-x.html) -->
-<section class="series-index" id="series">
-  <div class="series-index-layout">
-    <aside class="series-menu series-menu--home">
-      <span class="group-label mono">Séries</span>
-      <ul>
-        <li><a href="serie-o-que-fica.html"><span class="n">01</span> Projeto: O que fica</a></li>
-        <li><a href="serie-inhotim.html"><span class="n">02</span> Inhotim</a></li>
-        <li><a href="serie-estacoes-de-uma-janela.html"><span class="n">03</span> Estações de uma janela</a></li>
-        <li><a href="serie-floracao.html"><span class="n">04</span> Floração</a></li>
-        <li><a href="serie-oficios.html"><span class="n">05</span> Projeto: Ofícios</a></li>
-      </ul>
-    </aside>
-    <div class="series-index-grid">
-      <!-- preenchido dinamicamente por renderHomeSeries() (data.js) a partir de content/series-index.json — sem placeholder aqui pra não piscar imagem errada antes do JS carregar -->
-    </div>
-  </div>
+<!-- ÍNDICE: projetos em destaque e séries em grade. Tudo é preenchido por
+     renderHomeSeries() (data.js) a partir de content/series-index.json e do
+     campo "tipo" de cada série; sem placeholder pra não piscar imagem errada -->
+<section class="home-block" id="projetos">
+  <h2 class="home-label mono">Projetos</h2>
+  <div class="project-list" id="projectList"></div>
+</section>
+
+<section class="home-block" id="series">
+  <h2 class="home-label mono">Séries</h2>
+  <div class="series-index-grid"></div>
 </section>
 
 <!-- CONTATO -->

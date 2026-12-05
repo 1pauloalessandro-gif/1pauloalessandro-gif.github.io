@@ -36,7 +36,9 @@ collections:
     fields:
       - { label: "Nome da série", name: "title", widget: "string" }
       - { label: "Slug (sem espaço/acento, ex: mudanca)", name: "slug", widget: "string" }
-      - { label: "Ano", name: "ano", widget: "string" }
+      - { label: "Tipo", name: "tipo", widget: "select", default: "serie", options: [{ label: "Série", value: "serie" }, { label: "Projeto", value: "projeto" }] }
+      - { label: "Frase curta na home (só projetos)", name: "resumo", widget: "string", required: false }
+      - { label: "Ano", name: "ano", widget: "string", required: false }
       - { label: "Local", name: "local", widget: "string", required: false }
       - { label: "Texto de introdução", name: "intro", widget: "text" }
       - { label: "Imagem de capa (aparece na home)", name: "cover", widget: "image" }

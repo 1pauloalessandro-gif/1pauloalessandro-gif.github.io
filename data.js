@@ -113,56 +113,89 @@ function seriePageHref(slug) {
   return 'serie-' + slug + '.html';
 }
 
-async function renderHomeSeries() {
-  var menuList = document.querySelector('.series-menu--home ul');
-  var grid = document.querySelector('.series-index-grid');
-  if (!menuList || !grid) return;
+// Cada série é um "projeto" ou uma "serie" (campo "tipo" no JSON).
+function isProjeto(data) {
+  return data.tipo === 'projeto';
+}
 
+// Todas as séries do índice, na ordem do site (ignora as sem arquivo).
+async function loadAllSeries() {
   var slugs = await loadSeriesOrder();
-  if (!slugs.length) return; // sem dado ainda: mantém o HTML estático como está
+  var list = await Promise.all(slugs.map(function (slug) {
+    return loadSeries(slug).then(
+      function (data) { return { slug: slug, data: data }; },
+      function () { return null; }
+    );
+  }));
+  return list.filter(Boolean);
+}
 
-  var menuHtml = '';
-  var gridHtml = '';
-  var i = 1;
+// Menu lateral agrupado em Projetos e Séries
+function menuHtml(list, current) {
+  return [['Projetos', true], ['Séries', false]].map(function (group) {
+    var items = list.filter(function (s) { return isProjeto(s.data) === group[1]; });
+    if (!items.length) return '';
+    return '<li class="menu-group mono">' + group[0] + '</li>' + items.map(function (s, i) {
+      var num = (i + 1) < 10 ? '0' + (i + 1) : '' + (i + 1);
+      var cur = s.slug === current ? ' class="current"' : '';
+      return '<li><a' + cur + ' href="' + seriePageHref(s.slug) + '"><span class="n">' + num + '</span> ' + s.data.title + '</a></li>';
+    }).join('');
+  }).join('');
+}
 
-  for (var s = 0; s < slugs.length; s++) {
-    var slug = slugs[s];
-    var data;
-    try {
-      data = await loadSeries(slug);
-    } catch (e) {
-      continue; // série referenciada no índice mas sem arquivo ainda
-    }
-    var num = i < 10 ? '0' + i : '' + i;
-    var href = seriePageHref(slug);
-    var count = (data.plates || []).length;
-    // Série sorteada: nem a capa é fixa
-    var cover = data.cover;
-    if (data.ordem_aleatoria && count) {
-      hasRandomOrder = true;
-      cover = shuffle(data.plates)[0].image_webp;
-    }
-    var metaParts = [];
-    if (data.local) metaParts.push(data.local);
-    if (data.ano) metaParts.push(data.ano);
-    metaParts.push(count + (count === 1 ? ' imagem' : ' imagens'));
-
-    menuHtml += '<li><a href="' + href + '"><span class="n">' + num + '</span> ' + data.title + '</a></li>';
-    gridHtml += '' +
-      '<a class="series-card" href="' + href + '">' +
-      '<img src="' + cover + '"' +
-      (data.versoes_menores ? srcsetAttr(cover, [1600, 2400], '(max-width: 760px) 140vw, 740px') : '') +
-      ' alt="Capa da série ' + data.title + '">' +
-      '<div class="label">' +
-      '<p class="name">' + data.title + '</p>' +
-      '<p class="meta mono">' + metaParts.join(' — ') + '</p>' +
-      '</div>' +
-      '</a>';
-    i++;
+function coverImg(data, widths, sizes) {
+  var cover = data.cover;
+  // Série sorteada: nem a capa é fixa
+  if (data.ordem_aleatoria && (data.plates || []).length) {
+    hasRandomOrder = true;
+    cover = shuffle(data.plates)[0].image_webp;
   }
+  return '<img src="' + cover + '"' +
+    (data.versoes_menores ? srcsetAttr(cover, widths, sizes) : '') +
+    ' alt="Capa de ' + data.title + '">';
+}
 
-  menuList.innerHTML = menuHtml;
-  grid.innerHTML = gridHtml;
+function projectCard(s) {
+  var data = s.data;
+  var resumo = data.resumo || (data.intro || '').split('. ')[0];
+  // capa sorteada aparece inteira, para fotos verticais não serem cortadas
+  return '<a class="project-card" href="' + seriePageHref(s.slug) + '">' +
+    '<div class="project-img' + (data.ordem_aleatoria ? ' whole' : '') + '">' +
+    coverImg(data, [800, 1600, 2400], '(max-width: 760px) 100vw, 780px') +
+    '</div><div class="project-text">' +
+    '<h3 class="display">' + data.title + '</h3>' +
+    (resumo ? '<p>' + resumo + '</p>' : '') +
+    '</div></a>';
+}
+
+function serieCard(s) {
+  var data = s.data;
+  var count = (data.plates || []).length;
+  var metaParts = [];
+  if (data.local) metaParts.push(data.local);
+  if (data.ano) metaParts.push(data.ano);
+  metaParts.push(count + (count === 1 ? ' imagem' : ' imagens'));
+  return '<a class="series-card" href="' + seriePageHref(s.slug) + '">' +
+    coverImg(data, [1600, 2400], '(max-width: 760px) 140vw, 600px') +
+    '<div class="label">' +
+    '<p class="name">' + data.title + '</p>' +
+    '<p class="meta mono">' + metaParts.join(' — ') + '</p>' +
+    '</div></a>';
+}
+
+async function renderHomeSeries() {
+  var projects = document.getElementById('projectList');
+  var grid = document.querySelector('.series-index-grid');
+  if (!projects || !grid) return;
+
+  var list = await loadAllSeries();
+  if (!list.length) return; // sem dado ainda: mantém o HTML estático como está
+
+  projects.innerHTML = list.filter(function (s) { return isProjeto(s.data); }).map(projectCard).join('');
+  grid.innerHTML = list.filter(function (s) { return !isProjeto(s.data); }).map(serieCard).join('');
+  // a página cresceu depois de carregar: reposiciona quem chegou por um link #
+  var alvo = window.location.hash && document.getElementById(window.location.hash.slice(1));
+  if (alvo) alvo.scrollIntoView();
 }
 
 async function renderSeriePage(slug) {
@@ -174,6 +207,9 @@ async function renderSeriePage(slug) {
   }
 
   document.title = data.title + ' — Paulo Melo';
+
+  var kicker = document.querySelector('.series-header .kicker');
+  if (kicker) kicker.textContent = isProjeto(data) ? 'Projeto' : 'Série';
 
   var h1 = document.querySelector('.series-header h1');
   var meta = document.querySelector('.series-header .meta');
@@ -189,23 +225,10 @@ async function renderSeriePage(slug) {
   }
   if (intro && data.intro) intro.textContent = data.intro;
 
-  // Menu lateral com todas as séries, destacando a atual
+  // Menu lateral com projetos e séries, destacando a página atual
   var menuList = document.querySelector('.series-menu ul');
-  var slugs = await loadSeriesOrder();
-  if (menuList && slugs.length) {
-    var menuHtml = '';
-    for (var i = 0; i < slugs.length; i++) {
-      var sl = slugs[i];
-      var num = (i + 1) < 10 ? '0' + (i + 1) : '' + (i + 1);
-      var title = sl === slug ? data.title : sl;
-      try {
-        if (sl !== slug) { var other = await loadSeries(sl); title = other.title; }
-      } catch (e) { /* mantém o slug como nome se o arquivo não existir */ }
-      var curClass = sl === slug ? ' class="current"' : '';
-      menuHtml += '<li><a' + curClass + ' href="' + seriePageHref(sl) + '"><span class="n">' + num + '</span> ' + title + '</a></li>';
-    }
-    menuList.innerHTML = menuHtml;
-  }
+  var list = await loadAllSeries();
+  if (menuList && list.length) menuList.innerHTML = menuHtml(list, slug);
 
   // Grade de fotos + visualizador em tela cheia
   var grid = document.getElementById('platesGrid');
@@ -250,16 +273,15 @@ async function renderSeriePage(slug) {
     if (window.initLightboxGrid) initLightboxGrid();
   }
 
-  // Rodapé: link pra próxima série
-  var slugsForPager = slugs.length ? slugs : [];
-  var pos = slugsForPager.indexOf(slug);
-  if (pos !== -1 && slugsForPager.length > 1) {
-    var nextSlug = slugsForPager[(pos + 1) % slugsForPager.length];
-    var nextData;
-    try { nextData = await loadSeries(nextSlug); } catch (e) { nextData = { title: nextSlug }; }
-    var nextLink = document.querySelector('.series-pager .next-name');
+  // Rodapé: link pro próximo, na ordem do índice
+  var pos = list.findIndex(function (s) { return s.slug === slug; });
+  if (pos !== -1 && list.length > 1) {
+    var next = list[(pos + 1) % list.length];
     var nextAnchor = document.querySelector('.series-pager a[href^="serie-"]');
-    if (nextAnchor) nextAnchor.setAttribute('href', seriePageHref(nextSlug));
-    if (nextLink) nextLink.textContent = nextData.title + ' →';
+    if (nextAnchor) {
+      nextAnchor.setAttribute('href', seriePageHref(next.slug));
+      nextAnchor.querySelector('.next-label').textContent = isProjeto(next.data) ? 'Próximo projeto ' : 'Próxima série ';
+      nextAnchor.querySelector('.next-name').textContent = next.data.title + ' →';
+    }
   }
 }
