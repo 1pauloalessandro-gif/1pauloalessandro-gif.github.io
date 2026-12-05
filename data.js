@@ -50,6 +50,19 @@ window.addEventListener('pageshow', function (e) {
   if (e.persisted && hasRandomOrder) window.location.reload();
 });
 
+// Séries com "versoes_menores": true têm nome-800.webp e nome-1600.webp ao lado
+// de nome.webp (2400 px), geradas pela skill otimizar-imagens. Os valores "w"
+// são o lado maior da foto, que é o que importa nas células quadradas e na capa.
+// Se uma versão não existir (foto enviada pelo /admin), usa a foto principal.
+function srcsetAttr(src, widths, sizes) {
+  var set = widths.map(function (w) {
+    var file = w === 2400 ? src : src.replace(/\.webp$/i, '-' + w + '.webp');
+    return file + ' ' + w + 'w';
+  }).join(', ');
+  return ' srcset="' + set + '" sizes="' + sizes + '"' +
+    ' onerror="this.onerror=null;this.removeAttribute(&quot;srcset&quot;)"';
+}
+
 async function loadHero() {
   var isMobile = window.matchMedia('(max-width: 760px)').matches;
 
@@ -137,7 +150,9 @@ async function renderHomeSeries() {
     menuHtml += '<li><a href="' + href + '"><span class="n">' + num + '</span> ' + data.title + '</a></li>';
     gridHtml += '' +
       '<a class="series-card" href="' + href + '">' +
-      '<img src="' + cover + '" alt="Capa da série ' + data.title + '">' +
+      '<img src="' + cover + '"' +
+      (data.versoes_menores ? srcsetAttr(cover, [1600, 2400], '(max-width: 760px) 140vw, 740px') : '') +
+      ' alt="Capa da série ' + data.title + '">' +
       '<div class="label">' +
       '<p class="name">' + data.title + '</p>' +
       '<p class="meta mono">' + metaParts.join(' — ') + '</p>' +
@@ -211,7 +226,10 @@ async function renderSeriePage(slug) {
       var metaLine = [p.local, p.ano].filter(Boolean).join(', ');
       gridHtml += '' +
         '<button class="plate-cell">' +
-        '<img src="' + p.image_webp + '" alt="' + p.title + '">' +
+        '<img src="' + p.image_webp + '"' +
+        (data.versoes_menores ? srcsetAttr(p.image_webp, [800, 1600, 2400],
+          '(max-width: 440px) 90vw, (max-width: 760px) 45vw, (max-width: 900px) 30vw, 340px') : '') +
+        ' loading="lazy" alt="' + p.title + '">' +
         (num ? '<span class="num mono">' + num + '</span>' : '') +
         (p.title || metaLine ? '<span class="cap">' +
         (p.title ? '<p class="title">' + p.title + '</p>' : '') +
@@ -220,7 +238,7 @@ async function renderSeriePage(slug) {
         '</button>';
       trackHtml += '' +
         '<div class="lightbox-slide">' +
-        '<img src="' + p.image_webp + '" alt="' + p.title + '">' +
+        '<img src="' + p.image_webp + '" loading="lazy" alt="' + p.title + '">' +
         '<div class="lightbox-caption">' +
         '<p class="num">' + num + '</p>' +
         (p.title ? '<p class="title">' + p.title + '</p>' : '') +

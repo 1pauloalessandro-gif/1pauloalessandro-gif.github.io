@@ -1,11 +1,12 @@
 {
-  "title": "Ofícios",
+  "title": "Projeto: Ofícios",
   "slug": "oficios",
   "ano": "",
   "local": "",
   "intro": "Antes que a cidade perceba, alguém já começou. São muitos os ofícios que sustentam um dia comum, quase sempre sem que a gente repare. Nesta série, o trabalho faz uma pausa e olha de volta.",
   "cover": "/images/uploads/Of%C3%ADcios/DSCF1750.webp",
   "ordem_aleatoria": true,
+  "versoes_menores": true,
   "plates": [
     {
       "title": "",

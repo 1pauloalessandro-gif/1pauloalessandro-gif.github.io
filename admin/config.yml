@@ -41,6 +41,7 @@ collections:
       - { label: "Texto de introdução", name: "intro", widget: "text" }
       - { label: "Imagem de capa (aparece na home)", name: "cover", widget: "image" }
       - { label: "Sortear a ordem das fotos e a capa a cada visita", name: "ordem_aleatoria", widget: "boolean", default: false, required: false }
+      - { label: "Fotos têm versões menores (geradas pela otimização)", name: "versoes_menores", widget: "boolean", default: false, required: false }
       - label: "Imagens da série"
         name: "plates"
         widget: "list"
