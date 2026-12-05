@@ -57,6 +57,7 @@ collections:
           - { label: "Filme/ISO", name: "filme", widget: "string", required: false }
           - { label: "Legenda", name: "desc", widget: "text", required: false }
           - { label: "Imagem (WebP)", name: "image_webp", widget: "image" }
+          - { label: "Foto vertical", name: "vertical", widget: "boolean", default: false, required: false }
 
   - name: "series_index"
     label: "Ordem das Séries"

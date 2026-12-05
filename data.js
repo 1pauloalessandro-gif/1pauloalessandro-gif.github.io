@@ -54,10 +54,11 @@ window.addEventListener('pageshow', function (e) {
 // de nome.webp (2400 px), geradas pela skill otimizar-imagens. Os valores "w"
 // são o lado maior da foto, que é o que importa nas células quadradas e na capa.
 // Se uma versão não existir (foto enviada pelo /admin), usa a foto principal.
-function srcsetAttr(src, widths, sizes) {
+// ratio: largura / lado maior; menor que 1 em foto vertical fora da grade quadrada
+function srcsetAttr(src, widths, sizes, ratio) {
   var set = widths.map(function (w) {
     var file = w === 2400 ? src : src.replace(/\.webp$/i, '-' + w + '.webp');
-    return file + ' ' + w + 'w';
+    return file + ' ' + Math.round(w * (ratio || 1)) + 'w';
   }).join(', ');
   return ' srcset="' + set + '" sizes="' + sizes + '"' +
     ' onerror="this.onerror=null;this.removeAttribute(&quot;srcset&quot;)"';
@@ -284,7 +285,8 @@ async function renderSeriePage(slug) {
         '<button class="plate-cell">' +
         '<img src="' + p.image_webp + '"' +
         (data.versoes_menores ? srcsetAttr(p.image_webp, [800, 1600, 2400],
-          '(max-width: 440px) 90vw, (max-width: 760px) 45vw, (max-width: 900px) 30vw, 340px') : '') +
+          '(max-width: 440px) 90vw, (max-width: 760px) 45vw, (max-width: 900px) 30vw, 340px',
+          p.vertical && !data.ordem_aleatoria ? 0.66 : 1) : '') +
         ' loading="lazy" alt="' + p.title + '">' +
         (num ? '<span class="num mono">' + num + '</span>' : '') +
         (p.title || metaLine ? '<span class="cap">' +
